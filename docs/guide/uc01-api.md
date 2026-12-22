@@ -1,6 +1,6 @@
 # Hợp đồng API UC01 · Hồ sơ sinh viên và năng lực
 
-Trạng thái: bản nháp, chờ nhóm xác nhận. Theo sơ đồ lớp và sơ đồ tuần tự UC01, dùng nguyên [schema](../schema.md), không cần migration V101.
+Theo sơ đồ lớp và sơ đồ tuần tự UC01, dùng nguyên [schema](../schema.md), không cần migration V101. Đường dẫn và dữ liệu khớp với phần gọi API trong `frontend/src/live/Groups.tsx` của nhánh `feat/frontend-ui`.
 
 ## Nguyên tắc nghiệp vụ
 
@@ -12,119 +12,73 @@ Trạng thái: bản nháp, chờ nhóm xác nhận. Theo sơ đồ lớp và s�
 
 ## Quy ước
 
-- Tiền tố `/api/v1`. JSON dùng camelCase, thời gian ISO-8601 UTC.
+- Tiền tố `/api`. JSON dùng camelCase, thời gian ISO-8601 UTC.
 - ID là UUID lưu dạng `text`. `studentId` là `tm_student.id`, không phải `tm_user.id` hay `memberId` (`tm_team_member.id`, thuộc UC02).
-- Người thực hiện lấy từ phiên đăng nhập, không nhận từ body hoặc query.
+- Người thực hiện là `java.security.Principal` của request, `getName()` trả về `tm_user.id`. Phần đăng nhập chung phải gán giá trị này. Không nhận danh tính từ body hoặc query.
 - **Quản lý** là `tm_course.manager_id` của đúng học phần. Giảng viên (`instructor_id`) không mặc nhiên có quyền này.
-- Trường JSON lạ trả `400`, không bỏ qua. Nhờ vậy gửi kèm điểm sẽ bị từ chối.
+- Dữ liệu ghi vào hồ sơ chỉ gồm `skills` và `experience`. Trường khác trong body, ví dụ điểm, không được đọc.
 
 ## Danh mục API
 
-| ID | Phương thức và đường dẫn | Quyền | Bước tuần tự | Thành công |
-|---|---|---|---|---|
-| P01 | `GET /student-profiles/me` | Sinh viên | 9–10 | 200 |
-| P02 | `PATCH /student-profiles/me` | Sinh viên | 11–17 | 200 |
-| P03 | `POST /student-profiles/me/evidences` | Sinh viên | 18–26 | 201 |
-| P04 | `GET /student-profiles/me/academic-results` | Sinh viên | 9–10 | 200 |
-| P05 | `GET /courses/{courseId}/student-profiles/me/competencies` | Sinh viên của học phần | 42–43 | 200 |
-| M01 | `POST /courses/{courseId}/student-profiles/ensure` | Quản lý | 1–8 | 200 |
-| M02 | `POST /courses/{courseId}/student-profiles/{studentId}/grade-sync` | Quản lý | 27–30 | 200 |
+| Phương thức và đường dẫn | Quyền | Bước tuần tự | Việc |
+|---|---|---|---|
+| `GET /profile` | Sinh viên | 9–10 | Xem hồ sơ, điểm và minh chứng |
+| `PUT /profile` | Sinh viên | 11–17 | Sửa kỹ năng và kinh nghiệm |
+| `POST /profile/evidence` | Sinh viên | 18–26 | Tải minh chứng |
+| `POST /profile/sync` | Sinh viên | 27–30 | Đồng bộ điểm của mình |
+| `GET /courses/{courseId}/competency` | Sinh viên của học phần | 42–43 | Xem năng lực theo học phần |
+| `POST /courses/{courseId}/profiles` | Quản lý học phần | 1–8, 27–30 | Tạo hồ sơ và đồng bộ điểm cho cả học phần |
 
-Các bước 31–41 (tính lại năng lực) chạy bên trong P02, P03, M01 và M02, không có API riêng.
+Các bước 31–41 (tính lại năng lực) chạy bên trong bốn thao tác ghi, không có API riêng.
 
-### P01 · Xem hồ sơ
+### `GET /profile`
 
 ```json
 {
-  "studentId": "sv001",
-  "fullName": "Nguyễn Văn A",
-  "className": "CNTT-01",
-  "skills": ["Java", "SQL"],
-  "experience": "Xây REST API cho web quản lý thư viện",
-  "evidences": [
-    {"evidenceId": "ev001", "evidenceType": "CERTIFICATE", "description": "Chứng chỉ Java", "verificationStatus": "VERIFIED", "verifiedSkills": ["Java"], "verifiedAt": "2026-12-07T08:20:00Z"}
-  ],
-  "editableFields": ["skills", "experience"],
-  "updatedAt": "2026-12-07T08:20:00Z"
+  "profile": {"skills": ["Java", "SQL"], "experience": "Xây REST API"},
+  "grades": [{"courseCode": "IT1110", "semester": "20251", "score": 8.5, "credits": 4}],
+  "evidence": [{"id": "ev001", "description": "Chứng chỉ Java", "verificationStatus": "VERIFIED", "verifiedSkills": ["Java"], "verifiedAt": "2026-12-07T08:20:00Z"}]
 }
 ```
 
-Sinh viên chưa có hồ sơ vẫn nhận `200` với `skills: []`, `evidences: []`, `experience: null`, `updatedAt: null`. Request này không ghi dữ liệu.
+Chưa có hồ sơ thì các danh sách rỗng và `experience` là `null`. Request này không ghi dữ liệu.
 
-### P02 · Cập nhật hồ sơ
+### `PUT /profile`
 
-```json
-{"skills": ["Java", "SQL", "Spring Boot"], "experience": "Xây API Spring Boot"}
-```
+Body `{"skills": ["Java"], "experience": "..."}`, trả về như `GET /profile`.
 
-| Trường | Bắt buộc | Giới hạn đề xuất |
-|---|---|---|
-| `skills` | Không | Tối đa 30 mục, mỗi mục 1–100 ký tự, không trùng khi bỏ qua hoa thường |
-| `experience` | Không | Tối đa 5000 ký tự |
+- `skills` bắt buộc, có thể rỗng, tối đa 30 mục, mỗi mục tối đa 100 ký tự. Hệ thống cắt khoảng trắng, bỏ mục trống và mục trùng (không phân biệt hoa thường).
+- `experience` không bắt buộc, tối đa 5000 ký tự.
 
-Cần ít nhất một trường. Trường không gửi giữ nguyên, `skills` được gửi thay toàn bộ danh sách cũ. Trả về dữ liệu như P01.
+### `POST /profile/evidence`
 
-Lỗi: `400 VALIDATION_ERROR`.
-
-### P03 · Tải minh chứng
-
-`multipart/form-data` gồm `file` (bắt buộc), `evidenceType` (`CERTIFICATE`, `PROJECT`, `OTHER`; mặc định `OTHER`) và `description` (không bắt buộc, tối đa 500 ký tự).
-
-```json
-{"evidenceId": "ev002", "evidenceType": "PROJECT", "description": "Đồ án web", "verificationStatus": "PENDING", "verifiedSkills": [], "verifiedAt": null}
-```
+`multipart/form-data` gồm `file` và `description` (không bắt buộc, tối đa 500 ký tự). Trả `201` với một phần tử như trong `evidence` ở trên.
 
 | `verificationStatus` | Ý nghĩa |
 |---|---|
-| `PENDING` | Chưa xác minh được, ví dụ dịch vụ xác minh lỗi. Minh chứng vẫn được lưu |
+| `PENDING` | Chưa xác minh được, ví dụ chưa có dịch vụ AI hoặc dịch vụ lỗi. Minh chứng vẫn được lưu |
 | `VERIFIED` | Xác minh được ít nhất một kỹ năng, liệt kê trong `verifiedSkills` |
 | `REJECTED` | Nội dung không chứng minh được kỹ năng nào |
 
-- Nhận PDF, PNG, JPEG, tối đa 10 MB. Kiểm tra theo nội dung tệp, không chỉ theo tên hoặc header.
-- Tệp lưu trong `data/evidence/` với tên do server sinh (`file_id`).
+- Nhận PDF, PNG, JPEG, tối đa 8 MB. Kiểm tra theo nội dung tệp, không theo tên hoặc header.
+- Tệp lưu trong `data/evidence/` (đổi bằng `teammatch.evidence-dir`) với tên do server sinh.
 - Lưu tệp và gọi `IEvidenceVerifier` **trước** khi mở giao dịch, để không giữ kết nối database trong lúc chờ. Nếu ghi database lỗi thì xóa tệp vừa lưu.
 
-Lỗi: `400 FILE_MISSING`, `413 FILE_TOO_LARGE`, `415 UNSUPPORTED_MEDIA_TYPE`.
-
-### P04 · Kết quả học tập
+### `GET /courses/{courseId}/competency`
 
 ```json
-{"studentId": "sv001", "available": true, "courses": [{"code": "IT1110", "semester": "20251", "score": 8.5, "credits": 4}]}
+{"status": "READY", "scores": [{"code": "BACKEND", "score": 0.82}], "hasMissingGrades": false, "calculatedAt": "2026-12-07T08:20:00Z"}
 ```
 
-Đọc từ `tm_grade`, thang điểm 10. Khi chưa có điểm: `available: false`, `courses: []`.
+`score` từ 0 đến 1. Chưa có kết quả: `status: "NOT_READY"`, `scores: []`, `calculatedAt: null`.
 
-### P05 · Năng lực theo học phần
+### `POST /courses/{courseId}/profiles`
 
-```json
-{"studentId": "sv001", "courseId": "cs01", "status": "READY", "competencies": [{"code": "BACKEND", "score": 0.82}], "hasMissingGrades": false, "calculatedAt": "2026-12-07T08:20:00Z"}
-```
-
-`score` từ 0 đến 1. Chưa có kết quả: `status: "NOT_READY"`, `competencies: []`, hai trường còn lại là `null`.
-
-Lỗi: `403 STUDENT_NOT_ENROLLED`.
-
-### M01 · Tạo hồ sơ cho học phần
-
-Không có body. Với mỗi sinh viên đã ghi danh: lấy hồ sơ, hoặc tạo mới kèm điểm từ nguồn nếu chưa có, rồi tính năng lực. Gọi lại nhiều lần không tạo hồ sơ trùng.
-
-```json
-{"courseId": "cs01", "totalStudents": 45, "createdProfiles": 12}
-```
-
-### M02 · Đồng bộ điểm
-
-Không có body. Đọc điểm mới từ nguồn, cập nhật `tm_grade` rồi tính lại năng lực. Sinh viên phải thuộc học phần của quản lý.
-
-```json
-{"studentId": "sv001", "gradeCount": 8, "syncedAt": "2026-12-07T09:00:00Z"}
-```
-
-Lỗi của M01 và M02: `403 MANAGER_NOT_ASSIGNED`, `404 RESOURCE_NOT_FOUND`.
+Không có body. Mỗi sinh viên là một giao dịch riêng, gọi lại nhiều lần không tạo hồ sơ trùng. Trả `{"totalStudents": 45, "createdProfiles": 12}`.
 
 ## Xử lý bên trong
 
-- P02, P03 và M02 tạo hồ sơ nếu chưa có. Hai yêu cầu cùng lúc vẫn chỉ tạo một hồ sơ, nhờ `unique (student_id)` và thao tác `insertIfAbsent`.
+- Mọi thao tác ghi đều tạo hồ sơ nếu chưa có. Hai yêu cầu cùng lúc vẫn chỉ tạo một hồ sơ, nhờ `unique (student_id)` và thao tác `insertIfAbsent`.
 - Mỗi lần ghi phải khóa dòng `tm_student_profile`, để hai thay đổi đồng thời không tính năng lực từ dữ liệu cũ.
 - Ghi dữ liệu và tính lại năng lực nằm trong cùng giao dịch. Một bước lỗi thì hủy toàn bộ thay đổi.
 - `tm_course_competency` được cập nhật tại chỗ và giữ nguyên `id`, vì `tm_participation_registration.competency_id` của UC02 trỏ đến dòng này.
@@ -139,23 +93,31 @@ Lỗi của M01 và M02: `403 MANAGER_NOT_ASSIGNED`, `404 RESOURCE_NOT_FOUND`.
 | `DATABASE` | `DatabaseCalculator` |
 | `ARTIFICIAL_INTELLIGENCE` | `ArtificialIntelligenceCalculator` |
 
-```java
-public interface ICompetencyCalculator {
-    CompetencyResult calculate(StudentProfile profile, AssessmentCriteria criteria);
-}
+Ba lớp hiện dùng chung công thức `WeightedCompetencyCalculator`, chỉ khác tiêu chí của từng học phần. Ghi đè `score()` khi một học phần cần cách tính riêng.
+
+```json
+{"skillWeight": 0.6, "gradeWeight": 0.4, "selfDeclaredCredit": 0.5,
+ "competencies": [{"code": "BACKEND", "skills": ["Java", "SQL"], "courseCodes": ["IT1110"]}]}
 ```
 
-Kỹ năng được coi là đã xác minh khi vừa có trong `skills` của hồ sơ, vừa có trong `verifiedSkills` của một minh chứng `VERIFIED`. Điểm còn thiếu không được thay bằng 0 hay giá trị giả, chỉ đánh dấu `hasMissingGrades: true`. `CompetencyResult` lưu dạng JSON trong `tm_course_competency.result`.
+- Điểm kỹ năng là trung bình các kỹ năng yêu cầu: đã xác minh tính 1, tự khai tính `selfDeclaredCredit`, không có tính 0.
+- Có điểm môn liên quan: `skillWeight × kỹ năng + gradeWeight × điểm trung bình / 10`. Không có điểm nào: chỉ dùng điểm kỹ năng.
+- Môn học lại lấy lần có điểm cao nhất, trung bình theo tín chỉ.
+- `calculator_type` hoặc `assessment_criteria` không hợp lệ thì bỏ qua học phần đó và ghi log, sinh viên vẫn lưu được hồ sơ.
+
+Kỹ năng được coi là đã xác minh khi vừa có trong `skills` của hồ sơ, vừa có trong `verifiedSkills` của một minh chứng `VERIFIED`. Thiếu điểm của bất kỳ môn nào trong tiêu chí thì đánh dấu `hasMissingGrades: true`. `CompetencyResult` lưu dạng JSON trong `tm_course_competency.result`.
 
 ## Lỗi
 
-Dùng `ProblemDetail` với `errorCode`, `fieldErrors` và `traceId`.
+Service ném `ResponseStatusException` với mã HTTP và thông báo tiếng Việt. Frontend hiện đọc thông báo ở trường `error`, phần xử lý lỗi chung cần trả đúng trường này.
 
-```json
-{"type": "about:blank", "title": "Forbidden", "status": 403, "detail": "Bạn không quản lý học phần này", "instance": "/api/v1/courses/cs01/student-profiles/ensure", "errorCode": "MANAGER_NOT_ASSIGNED", "fieldErrors": [], "traceId": "a4d9f7"}
-```
-
-Lỗi chung: `401 UNAUTHENTICATED`, `403 ACCESS_DENIED` khi tài khoản không phải sinh viên gọi API của sinh viên.
+| Mã | Trường hợp |
+|---|---|
+| 400 | Dữ liệu sai định dạng hoặc quá giới hạn, thiếu tệp |
+| 401 | Chưa đăng nhập |
+| 403 | Không phải sinh viên, không thuộc học phần hoặc không quản lý học phần |
+| 404 | Không có học phần |
+| 413, 415 | Tệp quá 8 MB, sai loại |
 
 ## Giao diện cho UC02
 
@@ -169,25 +131,28 @@ public interface CourseCompetencyQuery {
 
 public record CourseCompetencyView(
         String competencyId, String courseId, String studentId,
-        List<CompetencyScore> scores, boolean hasMissingGrades, Instant calculatedAt) {}
+        List<CompetencyScore> scores, boolean hasMissingGrades,
+        boolean profileComplete, Instant calculatedAt) {}
 
 public record CompetencyScore(String code, double score) {}
 ```
+
+`profileComplete` là `true` khi hồ sơ có ít nhất một kỹ năng. UC02 dùng trường này để kiểm tra hồ sơ đủ điều kiện.
 
 ## Kiểm thử
 
 | Mã | Tình huống | Kết quả |
 |---|---|---|
 | P-T01 | Sửa kỹ năng hợp lệ | `200`, năng lực của mọi học phần đang học được tính lại |
-| P-T02 | Gửi kèm điểm trong P02 | `400`, dữ liệu không đổi |
-| P-T03 | Sinh viên chưa có hồ sơ mở P01 | `200`, danh sách rỗng, database không đổi |
+| P-T02 | Gửi kèm điểm khi sửa hồ sơ | Điểm không đổi |
+| P-T03 | Sinh viên chưa có hồ sơ xem hồ sơ | `200`, danh sách rỗng, database không đổi |
 | P-T04 | Cùng một kỹ năng, trước và sau khi xác minh | Điểm sau khi xác minh cao hơn |
 | P-T05 | Dịch vụ xác minh lỗi | `201`, minh chứng ở trạng thái `PENDING` |
 | P-T06 | Ghi database lỗi khi thêm minh chứng | Không còn dòng minh chứng và tệp mồ côi |
 | P-T07 | Thiếu điểm | `hasMissingGrades: true`, không dùng điểm giả |
 | P-T08 | Tính năng lực lỗi giữa giao dịch | Hồ sơ giữ nguyên dữ liệu cũ |
-| P-T09 | Gọi M01 hai lần hoặc đồng thời | Mỗi sinh viên chỉ có một hồ sơ |
-| P-T10 | Quản lý học phần khác gọi M01, M02 | `403 MANAGER_NOT_ASSIGNED` |
+| P-T09 | Tạo hồ sơ cho học phần hai lần | Mỗi sinh viên chỉ có một hồ sơ |
+| P-T10 | Quản lý học phần khác tạo hồ sơ | `403` |
 | P-T11 | Tính lại sau khi UC02 đã tham chiếu năng lực | `tm_course_competency.id` không đổi |
 | P-T12 | Hai học phần dùng `calculator_type` khác nhau | Mỗi học phần dùng đúng lớp tính của mình |
 
@@ -197,14 +162,12 @@ public record CompetencyScore(String code, double score) {}
 |---|---|
 | Duyệt hồ sơ theo học phần (P06, P07, P08), có version | Bỏ, vì sơ đồ xác minh tự động |
 | Tải lại tệp minh chứng (P09) | Bỏ, vì sơ đồ chưa có thao tác đọc tệp |
-| Hồ sơ nằm dưới `/courses/{courseId}` | Nằm ở `/student-profiles/me`, vì hồ sơ dùng chung |
+| `/api/v1/courses/{courseId}/student-profiles/...`, lỗi `ProblemDetail` | `/api/profile`, lỗi có trường `error`, theo giao diện đã dựng |
 | Kỹ năng có mức độ, kinh nghiệm là danh sách | Kỹ năng là danh sách tên, kinh nghiệm là văn bản |
 
 ## Cần chốt
 
-1. **Vai trò duyệt của quản lý**: [README giao diện](../../frontend/README.md) còn ghi người phụ trách xác nhận hoặc yêu cầu bổ sung, trong khi sơ đồ không có bước này. Cần sửa một trong hai.
-2. **Hồ sơ chưa xác nhận**: hướng dẫn nhóm yêu cầu kiểm tra trường hợp này. Đề xuất UC02 cho đăng ký khi đã có kết quả năng lực, dù còn kỹ năng chưa xác minh.
-3. **Trọng số** của kỹ năng đã xác minh, kỹ năng tự khai và điểm; cấu trúc JSON của `assessment_criteria`.
-4. **Thiếu điểm**: không có điểm nào, hay thiếu một môn mà tiêu chí yêu cầu.
-5. **Dịch vụ AI** cho `AIEvidenceVerifier`. Khi chưa có, mọi minh chứng ở trạng thái `PENDING`.
-6. **Giới hạn** độ dài và dung lượng tệp ở P02, P03.
+1. **Vai trò duyệt của quản lý**: [README giao diện](../../frontend/README.md) còn ghi người phụ trách xác nhận hoặc yêu cầu bổ sung, trong khi sơ đồ và màn hình đã dựng không có bước này.
+2. **Tiêu chí trong dữ liệu gốc**: `assessment_criteria` và `calculator_type` của học phần phải theo cấu trúc ở trên.
+3. **Dịch vụ AI** cho `IEvidenceVerifier`. Khi chưa có, mọi minh chứng ở trạng thái `PENDING`.
+4. **Cấu hình chung**: đặt `spring.servlet.multipart.max-file-size` và `max-request-size` lớn hơn 8 MB, vì mặc định của Spring Boot là 1 MB và 10 MB.
