@@ -1,6 +1,6 @@
-package vn.edu.hust.projectmanagement.core;
+package vn.edu.hust.projectmanagement.core.uc07grades;
 
-import static vn.edu.hust.projectmanagement.core.Rules.*;
+import static vn.edu.hust.projectmanagement.core.shared.Rules.*;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -11,6 +11,8 @@ import java.time.Instant;
 import java.util.stream.Collectors;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
+import vn.edu.hust.projectmanagement.core.shared.Rules;
+import vn.edu.hust.projectmanagement.core.uc06review.ReviewResult;
 
 @Entity(name = "RowBaoCaoTongKet")
 @Table(name = "tm_final_report")

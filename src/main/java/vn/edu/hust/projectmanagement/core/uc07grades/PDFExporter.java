@@ -1,4 +1,4 @@
-package vn.edu.hust.projectmanagement.core;
+package vn.edu.hust.projectmanagement.core.uc07grades;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;

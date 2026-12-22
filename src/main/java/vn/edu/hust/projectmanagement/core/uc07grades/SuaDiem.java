@@ -1,10 +1,12 @@
-package vn.edu.hust.projectmanagement.core;
+package vn.edu.hust.projectmanagement.core.uc07grades;
 
-import static vn.edu.hust.projectmanagement.core.Rules.*;
+import static vn.edu.hust.projectmanagement.core.shared.Rules.*;
 
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vn.edu.hust.projectmanagement.core.shared.Db;
+import vn.edu.hust.projectmanagement.core.shared.Identity;
 
 @Profile("!demo")
 @Service

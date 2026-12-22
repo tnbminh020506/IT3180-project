@@ -1,9 +1,10 @@
-package vn.edu.hust.projectmanagement.core;
+package vn.edu.hust.projectmanagement.core.uc07grades;
 
-import static vn.edu.hust.projectmanagement.core.Rules.*;
+import static vn.edu.hust.projectmanagement.core.shared.Rules.*;
 
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
+import vn.edu.hust.projectmanagement.core.uc06review.ReviewResult;
 
 @Profile("!demo")
 @Component

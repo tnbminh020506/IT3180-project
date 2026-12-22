@@ -1,9 +1,11 @@
-package vn.edu.hust.projectmanagement.core;
+package vn.edu.hust.projectmanagement.core.uc07grades;
 
 import java.time.Instant;
 import java.util.List;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
+import vn.edu.hust.projectmanagement.core.uc04work.IProjectTaskReader;
+import vn.edu.hust.projectmanagement.core.uc04work.Task;
 
 @Profile("!demo")
 @Component

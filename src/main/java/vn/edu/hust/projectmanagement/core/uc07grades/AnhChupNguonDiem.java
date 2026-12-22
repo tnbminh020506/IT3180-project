@@ -1,9 +1,12 @@
-package vn.edu.hust.projectmanagement.core;
+package vn.edu.hust.projectmanagement.core.uc07grades;
 
 import java.time.Instant;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
+import vn.edu.hust.projectmanagement.core.uc04work.Task;
+import vn.edu.hust.projectmanagement.core.uc05progress.ProgressSummary;
+import vn.edu.hust.projectmanagement.core.uc06review.ReviewResult;
 
 public record AnhChupNguonDiem(
     Instant at,

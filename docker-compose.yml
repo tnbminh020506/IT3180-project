@@ -1,0 +1,53 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: teammatch
+      POSTGRES_PASSWORD: teammatch
+      POSTGRES_DB: teammatch
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/init-db.sql:/docker-entrypoint-initdb.d/init-db.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U teammatch -d teammatch_ui"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: local-ui
+      SERVER_PORT: 8082
+      TEAMMATCH_BIND: 0.0.0.0
+      TEAMMATCH_DB_URL: jdbc:postgresql://db:5432/teammatch_ui
+      TEAMMATCH_DB_USER: teammatch
+      TEAMMATCH_DB_PASSWORD: teammatch
+      TEAMMATCH_LOCAL_DOCKER: "true"
+      TEAMMATCH_FILES: /app/data/evidence
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
+    ports:
+      - "8082:8082"
+    volumes:
+      - evidence_data:/app/data/evidence
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    depends_on:
+      - backend
+    ports:
+      - "5173:80"
+
+volumes:
+  pgdata:
+  evidence_data:

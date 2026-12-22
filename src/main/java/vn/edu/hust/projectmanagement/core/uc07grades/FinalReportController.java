@@ -1,6 +1,4 @@
-package vn.edu.hust.projectmanagement.core;
-
-import static vn.edu.hust.projectmanagement.core.Rules.*;
+package vn.edu.hust.projectmanagement.core.uc07grades;
 
 import java.io.IOException;
 import java.util.Map;

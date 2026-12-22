@@ -20,7 +20,7 @@ import {
   useQuery,
   type Application,
 } from "./workspace";
-import { enc } from "./api";
+import { enc, explain } from "./api";
 
 type ProfileData = {
   profile: { skills: string[]; experience: string };
@@ -140,6 +140,20 @@ export const windowData = (v: Values) => ({
 });
 function Manage() {
   const w = useLive();
+  const [ai, setAi] = useState<{
+    loading?: boolean;
+    items?: string[];
+    error?: string;
+  }>({});
+  async function loadSuggestions() {
+    setAi({ loading: true });
+    try {
+      const items = await w.api<string[]>(w.roundPath + "/suggestions");
+      setAi({ items });
+    } catch (e) {
+      setAi({ error: explain(e) });
+    }
+  }
   const list = useQuery<{ id: string; status: string }[]>(
     w.roundPath ? w.roundPath + "/plans" : undefined,
   );
@@ -193,16 +207,25 @@ function Manage() {
         <Panel
           title={"Đã đăng ký · " + w.entries.length}
           extra={
-            <button
-              className="primary"
-              disabled={!w.entries.length}
-              onClick={() => {
-                if (!draft || confirm("Thay thế phương án đang chỉnh sửa?"))
-                  w.run(w.roundPath + "/plans");
-              }}
-            >
-              {draft ? "Ghép lại" : "Gợi ý ghép nhóm"}
-            </button>
+            <div className="actions">
+              <button
+                type="button"
+                disabled={!w.entries.length || ai.loading}
+                onClick={loadSuggestions}
+              >
+                {ai.loading ? "Đang phân tích…" : "Gợi ý phân nhóm (AI)"}
+              </button>
+              <button
+                className="primary"
+                disabled={!w.entries.length}
+                onClick={() => {
+                  if (!draft || confirm("Thay thế phương án đang chỉnh sửa?"))
+                    w.run(w.roundPath + "/plans");
+                }}
+              >
+                {draft ? "Ghép lại" : "Gợi ý ghép nhóm"}
+              </button>
+            </div>
           }
         >
           <Form
@@ -221,8 +244,18 @@ function Manage() {
               <button>Lưu quy mô</button>
             </div>
           </Form>
-          {(list?.error || plan?.error) && (
-            <Notice tone="red">{list?.error || plan?.error}</Notice>
+          {(list?.error || plan?.error || ai.error) && (
+            <Notice tone="red">{list?.error || plan?.error || ai.error}</Notice>
+          )}
+          {ai.items && ai.items.length > 0 && (
+            <Notice>
+              <strong>Gợi ý phân nhóm (AI):</strong>
+              <ul style={{ margin: "6px 0 0 18px", padding: 0 }}>
+                {ai.items.map((item, idx) => (
+                  <li key={idx}>{item}</li>
+                ))}
+              </ul>
+            </Notice>
           )}
           {data ? (
             <Form

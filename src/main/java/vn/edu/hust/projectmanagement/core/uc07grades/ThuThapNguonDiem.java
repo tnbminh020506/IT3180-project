@@ -1,11 +1,14 @@
-package vn.edu.hust.projectmanagement.core;
-
-import static vn.edu.hust.projectmanagement.core.Rules.*;
+package vn.edu.hust.projectmanagement.core.uc07grades;
 
 import java.time.Instant;
 import java.util.stream.Collectors;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
+import vn.edu.hust.projectmanagement.core.shared.Course;
+import vn.edu.hust.projectmanagement.core.shared.Db;
+import vn.edu.hust.projectmanagement.core.shared.IProjectMemberReader;
+import vn.edu.hust.projectmanagement.core.uc03topic.Project;
+import vn.edu.hust.projectmanagement.core.uc03topic.TopicRegistrationRound;
 
 @Profile("!demo")
 @Component

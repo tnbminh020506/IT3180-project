@@ -1,0 +1,17 @@
+spring:
+  application:
+    name: ProjectManagement
+  datasource:
+    url: ${TEAMMATCH_DB_URL:jdbc:postgresql://localhost:5432/teammatch}
+    username: ${TEAMMATCH_DB_USER:teammatch}
+    password: ${TEAMMATCH_DB_PASSWORD:}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  servlet:
+    multipart:
+      max-file-size: 8MB
+      max-request-size: 9MB
+server:
+  address: ${TEAMMATCH_BIND:127.0.0.1}

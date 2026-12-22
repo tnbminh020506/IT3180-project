@@ -1,6 +1,8 @@
-package vn.edu.hust.projectmanagement.core;
+package vn.edu.hust.projectmanagement.core.uc07grades;
 
-import static vn.edu.hust.projectmanagement.core.Rules.*;
+import static vn.edu.hust.projectmanagement.core.shared.Rules.*;
+
+import vn.edu.hust.projectmanagement.core.shared.Rules;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

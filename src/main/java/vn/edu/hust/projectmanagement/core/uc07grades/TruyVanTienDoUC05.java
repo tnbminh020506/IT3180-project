@@ -1,8 +1,10 @@
-package vn.edu.hust.projectmanagement.core;
+package vn.edu.hust.projectmanagement.core.uc07grades;
 
 import java.time.Instant;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
+import vn.edu.hust.projectmanagement.core.uc05progress.IProjectProgressReader;
+import vn.edu.hust.projectmanagement.core.uc05progress.ProgressSummary;
 
 @Profile("!demo")
 @Component
