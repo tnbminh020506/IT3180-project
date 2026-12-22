@@ -13,6 +13,33 @@ A–D tương ứng với thứ tự phân công. **Trưởng nhóm là người
 | C | UC05 + UC06 | Tiến độ và đánh giá chéo. Cung cấp tiến độ đã duyệt và kết quả đánh giá đã xác nhận cho D. |
 | D | UC07 + giao diện UC01–UC07 | Tổng kết, điểm và phúc khảo. Dựng giao diện cả 7 UC đúng thiết kế đã chốt. D tự nối API cho UC07. |
 
+## Tên nhánh và phần việc của từng thành viên
+
+Mỗi dòng là một nhánh và một PR vào `main`. Nhánh UC gồm backend, test, tài liệu API, migration nếu có và phần nối API thật vào màn hình. Nhánh giao diện của D dùng dữ liệu mẫu để các thành viên có thể làm backend song song.
+
+| Người | Tên nhánh | Kết quả cần bàn giao |
+|---|---|---|
+| A | `feat/uc01-profile` | Hồ sơ, minh chứng, năng lực và nối API UC01 |
+| A | `feat/uc02-formation` | Đăng ký, lập và chốt nhóm, nối API UC02 |
+| B | `feat/uc03-topic` | Đăng ký, đề xuất, chốt đề tài, tạo dự án và nối API UC03 |
+| B | `feat/uc04-work` | Kế hoạch, phân công, báo cáo nhiệm vụ và nối API UC04 |
+| C | `feat/uc05-progress` | Cập nhật, duyệt tiến độ, theo dõi quá hạn và nối API UC05 |
+| C | `feat/uc06-review` | Đánh giá chéo, tổng hợp, xác nhận và nối API UC06 |
+| D | `feat/uc07-grades` | Tổng kết, công bố điểm, phúc khảo và nối API UC07 |
+| D | `feat/frontend-ui` | Dựng giao diện UC01–UC07 theo thiết kế, gồm router, CSS, thành phần chung và dữ liệu mẫu |
+
+Ví dụ A bắt đầu UC01 từ thư mục gốc repo khi không còn thay đổi chưa lưu. Các thành viên khác thay `feat/uc01-profile` bằng tên nhánh tương ứng trong bảng.
+
+```bash
+git switch main
+git pull --ff-only origin main
+git switch -c feat/uc01-profile
+```
+
+Sau khi commit, chạy `git push -u origin feat/uc01-profile` rồi mở PR vào `main`. Nếu nhánh đã có trên máy, dùng `git switch feat/uc01-profile` để tiếp tục. Khi bắt đầu UC thứ hai, quay lại `main` và cập nhật trước khi tạo nhánh mới.
+
+Nếu phần nối API phụ thuộc vào giao diện chưa merge, ghi rõ PR giao diện trong PR của UC. Trưởng nhóm merge giao diện trước và xử lý conflict nếu có. Chủ UC kiểm tra lại với giao diện thật trước khi trưởng nhóm merge PR của UC.
+
 ## Phạm vi từng UC
 
 Mỗi chủ UC phụ trách backend, dữ liệu, hợp đồng API, nối API vào giao diện và kiểm thử toàn bộ luồng của UC mình.
@@ -66,7 +93,7 @@ Sau bản nền, mỗi vòng dùng một dải số. Vòng đầu UC01 dùng V10
 
 ## Quy trình cho mỗi PR
 
-1. Tạo nhánh từ main mới nhất. Mỗi UC backend có PR riêng, ví dụ `feat/uc04-work`. D tách PR backend UC07 khỏi các PR giao diện như `feat/frontend-uc04`.
+1. Dùng đúng nhánh trong bảng phân công. D tách phần nối API UC07 khỏi PR giao diện.
 2. Chỉ stage file thuộc phạm vi của PR. Kiểm tra `git diff --cached --name-only` trước khi commit. Tránh format toàn repo. Khi cần thay đổi API của UC khác, liên hệ chủ UC và ghi rõ PR phụ thuộc.
 3. D đối chiếu giao diện với thiết kế bằng dữ liệu mẫu. Chủ UC chạy test backend và kiểm tra từ thao tác trên màn hình đến API thật, gồm cả trường hợp thành công và lỗi. Ghi rõ phần còn dùng dữ liệu mẫu. Gửi PR cho trưởng nhóm kèm kết quả kiểm thử và các thay đổi API hoặc migration.
 4. Nếu có conflict, tác giả ghi rõ file liên quan và hành vi cần giữ trên PR, rồi báo trưởng nhóm. Thành viên không tự merge vào main hoặc tự giải quyết conflict. Trưởng nhóm đối chiếu hai nhánh với tác giả, xử lý conflict và chạy lại kiểm thử phần bị ảnh hưởng trước khi merge.
