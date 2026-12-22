@@ -11,15 +11,36 @@ A–D tương ứng với thứ tự phân công. **Trưởng nhóm là người
 | A | UC01 + UC02 | Hồ sơ, năng lực và thành lập nhóm. Cung cấp mã đơn, nhóm và thành viên cho B. |
 | B | UC03 + UC04 | Đề tài, dự án và nhiệm vụ. Cung cấp danh mục đề tài cho A, dự án cho C và D, phân công và phiên bản nhiệm vụ cho C. |
 | C | UC05 + UC06 | Tiến độ và đánh giá chéo. Cung cấp tiến độ đã duyệt và kết quả đánh giá đã xác nhận cho D. |
-| D | UC07 + toàn bộ frontend UC01–UC07 | Tổng kết, điểm và phúc khảo. Xây dựng cả 7 màn hình nghiệp vụ, điều hướng, thành phần dùng chung và kết nối API. |
+| D | UC07 + giao diện UC01–UC07 | Tổng kết, điểm và phúc khảo. Dựng giao diện cả 7 UC đúng thiết kế đã chốt. D tự nối API cho UC07. |
 
 ## Phạm vi từng UC
 
-Mỗi người phụ trách backend, dữ liệu, hợp đồng API và kiểm thử backend của UC được giao. A, B và C gửi ví dụ phản hồi thành công và lỗi cho D để làm giao diện song song. Chỉ D sửa `frontend/`, bao gồm các màn hình, CSS, router, cấu hình, package.json, lockfile và kiểm thử giao diện.
+Mỗi chủ UC phụ trách backend, dữ liệu, hợp đồng API, nối API vào giao diện và kiểm thử toàn bộ luồng của UC mình.
+
+### Phân chia công việc trong frontend
+
+**D chỉ dựng giao diện theo đúng thiết kế đã chốt** cho cả 7 UC, gồm bố cục, thành phần hiển thị, CSS và điều hướng. D dùng dữ liệu mẫu để kiểm tra các trạng thái đã thiết kế. Nếu cần thay đổi thiết kế, thống nhất với nhóm trước khi sửa.
+
+**Ai phụ trách UC nào thì tự nối API cho UC đó**, kể cả phần gọi API từ frontend.
+
+| Người nối API | UC | Thư mục trong `frontend/src/features/` |
+|---|---|---|
+| A | UC01, UC02 | `uc01profile`, `uc02formation` |
+| B | UC03, UC04 | `uc03topic`, `uc04work` |
+| C | UC05, UC06 | `uc05progress`, `uc06review` |
+| D | UC07 | `uc07grades` |
+
+Trong mỗi module, tách file theo trách nhiệm để tránh sửa cùng một file.
+
+- D giữ `ui/` và dữ liệu mẫu. D bàn giao danh sách dữ liệu màn hình cần nhận và sự kiện người dùng như tải danh sách, lưu hoặc xác nhận.
+- Chủ UC giữ `api/` và file kết nối `container.tsx`. Chủ UC gọi API, chuyển phản hồi thành dữ liệu cho màn hình, nối sự kiện với thao tác backend và xử lý trạng thái đang tải, rỗng, thành công và lỗi.
+- D giữ router, CSS và thành phần giao diện dùng chung. Thống nhất trước tên và đường dẫn của container để D khai báo route một lần. Nếu thiếu trường hoặc sự kiện, chủ UC trao đổi với D để cập nhật giao diện thay vì cùng sửa file hiển thị.
+
+### Đường dẫn từng module
 
 - Backend ở `src/main/java/vn/edu/hust/projectmanagement/core/<module>/`.
 - Test ở `src/test/java/vn/edu/hust/projectmanagement/core/<module>/`.
-- React ở `frontend/src/features/<module>/`. Đặt CSS, dữ liệu mẫu và hàm gọi API riêng tại đây.
+- React ở `frontend/src/features/<module>/`.
 
 | Module | Việc cần hoàn thành | Dữ liệu bàn giao và ca kiểm thử |
 |---|---|---|
@@ -47,6 +68,6 @@ Sau bản nền, mỗi vòng dùng một dải số. Vòng đầu UC01 dùng V10
 
 1. Tạo nhánh từ main mới nhất. Mỗi UC backend có PR riêng, ví dụ `feat/uc04-work`. D tách PR backend UC07 khỏi các PR giao diện như `feat/frontend-uc04`.
 2. Chỉ stage file thuộc phạm vi của PR. Kiểm tra `git diff --cached --name-only` trước khi commit. Tránh format toàn repo. Khi cần thay đổi API của UC khác, liên hệ chủ UC và ghi rõ PR phụ thuộc.
-3. Chủ UC chạy test backend. D kiểm tra giao diện và ghi rõ màn hình nào còn dùng dữ liệu giả. Gửi PR cho trưởng nhóm kèm kết quả kiểm thử và các thay đổi API hoặc migration.
+3. D đối chiếu giao diện với thiết kế bằng dữ liệu mẫu. Chủ UC chạy test backend và kiểm tra từ thao tác trên màn hình đến API thật, gồm cả trường hợp thành công và lỗi. Ghi rõ phần còn dùng dữ liệu mẫu. Gửi PR cho trưởng nhóm kèm kết quả kiểm thử và các thay đổi API hoặc migration.
 4. Nếu có conflict, tác giả ghi rõ file liên quan và hành vi cần giữ trên PR, rồi báo trưởng nhóm. Thành viên không tự merge vào main hoặc tự giải quyết conflict. Trưởng nhóm đối chiếu hai nhánh với tác giả, xử lý conflict và chạy lại kiểm thử phần bị ảnh hưởng trước khi merge.
 5. Trưởng nhóm kiểm tra các PR phụ thuộc và thứ tự migration trước khi merge. Khi tích hợp cả vòng, kiểm tra trên database trống và database của vòng trước. Chạy từ xác nhận hồ sơ, chốt nhóm và đề tài, giao việc, duyệt tiến độ, đánh giá chéo đến công bố và phúc khảo. Khi thiếu kết quả đã xác nhận, kiểm tra hệ thống không công bố điểm sai.
