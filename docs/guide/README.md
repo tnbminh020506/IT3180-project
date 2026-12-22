@@ -1,0 +1,52 @@
+# Làm việc song song trên TeamMatch
+
+Xem [đường dẫn từng module](../../README.md), [bảng dữ liệu](../schema.md) và [màn hình](../../frontend/README.md).
+
+## Phân công 4 thành viên
+
+A–D tương ứng với thứ tự phân công. **Trưởng nhóm là người duy nhất merge vào main và xử lý conflict** cho cả backend và frontend.
+
+| Thành viên | Phạm vi | Bàn giao |
+|---|---|---|
+| A | UC01 + UC02 | Hồ sơ, năng lực và thành lập nhóm. Cung cấp mã đơn, nhóm và thành viên cho B. |
+| B | UC03 + UC04 | Đề tài, dự án và nhiệm vụ. Cung cấp danh mục đề tài cho A, dự án cho C và D, phân công và phiên bản nhiệm vụ cho C. |
+| C | UC05 + UC06 | Tiến độ và đánh giá chéo. Cung cấp tiến độ đã duyệt và kết quả đánh giá đã xác nhận cho D. |
+| D | UC07 + toàn bộ frontend UC01–UC07 | Tổng kết, điểm và phúc khảo. Xây dựng cả 7 màn hình nghiệp vụ, điều hướng, thành phần dùng chung và kết nối API. |
+
+## Phạm vi từng UC
+
+Mỗi người phụ trách backend, dữ liệu, hợp đồng API và kiểm thử backend của UC được giao. A, B và C gửi ví dụ phản hồi thành công và lỗi cho D để làm giao diện song song. Chỉ D sửa `frontend/`, bao gồm các màn hình, CSS, router, cấu hình, package.json, lockfile và kiểm thử giao diện.
+
+- Backend ở `src/main/java/vn/edu/hust/projectmanagement/core/<module>/`.
+- Test ở `src/test/java/vn/edu/hust/projectmanagement/core/<module>/`.
+- React ở `frontend/src/features/<module>/`. Đặt CSS, dữ liệu mẫu và hàm gọi API riêng tại đây.
+
+| Module | Việc cần hoàn thành | Dữ liệu bàn giao và ca kiểm thử |
+|---|---|---|
+| uc01profile | Hồ sơ, điểm nguồn, minh chứng, xác nhận và tổng hợp năng lực | UC02 đọc năng lực theo sinh viên và học phần. Kiểm tra hồ sơ chưa xác nhận. |
+| uc02formation | Đăng ký, nguyện vọng, phương án, chốt nhóm và trưởng nhóm | UC03 dùng mã đơn, nhóm và thành viên. Kiểm tra hai yêu cầu chốt đồng thời. |
+| uc03topic | Kho đề tài, đăng ký, đề xuất, phản hồi và tạo dự án | UC02 đọc danh mục đề tài. UC04–07 dùng mã dự án và nhóm. Thử chốt đề tài khi nhóm chưa chốt và ngược lại, tránh tạo hai dự án. |
+| uc04work | Kế hoạch, nhiệm vụ, nhận việc, báo cáo và nhận xét | UC05 đọc mã nhiệm vụ, người nhận, hạn và phiên bản. Hai người nhận cùng việc chỉ một người thành công. |
+| uc05progress | Cập nhật, duyệt hoàn thành và lọc quá hạn | UC07 đọc tiến độ đã duyệt. Từ chối cập nhật từ phân công hết hiệu lực. |
+| uc06review | Đợt đánh giá, tiêu chí, phiếu, tổng hợp và xác nhận | UC07 đọc kết quả đã xác nhận theo dự án và thành viên. Chặn tự chấm và nộp muộn. |
+| uc07grades | Tổng kết, điều chỉnh, xuất, công bố, phúc khảo | Kiểm tra thiếu nguồn điểm, quyền xem điểm cá nhân và hạn phúc khảo. |
+
+## Trước khi tách nhánh
+
+1. Trưởng nhóm merge khung thư mục vào main và thống nhất một người giữ cấu hình Spring, pom.xml, lớp khởi động, core/shared và demo. Đề xuất thay đổi file chung qua PR riêng.
+2. Mỗi chủ UC ghi hợp đồng vào file riêng `docs/guide/ucNN-api.md` trước khi triển khai. Ghi phương thức, đường dẫn, vai trò, trường bắt buộc, kiểu ID, trạng thái, lỗi và ví dụ dữ liệu. Bên sử dụng xác nhận rồi viết dữ liệu giả trong module của mình để làm song song. Phân biệt studentId với memberId.
+3. Chốt một nơi định nghĩa mỗi entity. Theo [schema](../schema.md), chủ UC giữ các bảng trong mục của mình. Bên khác dùng giao diện công khai của module, không sửa repository hoặc sao chép entity. UC04 giữ tm_task và cung cấp thao tác đổi trạng thái theo version cho UC05. Nếu version cũ, hủy giao dịch và tải lại. UC06 giữ tm_final_review, UC07 chỉ đọc.
+
+## Migration Flyway
+
+Người được nhóm giao phụ trách schema nền tạo bản nền V1 cho cả 46 bảng theo schema đã gồm thay đổi V2 của dự án mẫu. Tạo bảng trước rồi bổ sung khóa ngoại để xử lý phụ thuộc hai chiều UC02 và UC03. Chỉ áp dụng cách đánh số này cho database mới.
+
+Sau bản nền, mỗi vòng dùng một dải số. Vòng đầu UC01 dùng V101, UC02 dùng V102, tiếp tục đến UC07 dùng V107. Ví dụ tên file là `V105__uc05_progress_index.sql` trong `src/main/resources/db/migration/`. Vòng sau dùng V201–V207. Mỗi UC tối đa một file mỗi vòng. Chốt các file tham gia trước khi chạy trên database chung, áp dụng theo số tăng dần. Thay đổi đến muộn chuyển sang vòng kế tiếp. Không sửa migration đã áp dụng.
+
+## Quy trình cho mỗi PR
+
+1. Tạo nhánh từ main mới nhất. Mỗi UC backend có PR riêng, ví dụ `feat/uc04-work`. D tách PR backend UC07 khỏi các PR giao diện như `feat/frontend-uc04`.
+2. Chỉ stage file thuộc phạm vi của PR. Kiểm tra `git diff --cached --name-only` trước khi commit. Tránh format toàn repo. Khi cần thay đổi API của UC khác, liên hệ chủ UC và ghi rõ PR phụ thuộc.
+3. Chủ UC chạy test backend. D kiểm tra giao diện và ghi rõ màn hình nào còn dùng dữ liệu giả. Gửi PR cho trưởng nhóm kèm kết quả kiểm thử và các thay đổi API hoặc migration.
+4. Nếu có conflict, tác giả ghi rõ file liên quan và hành vi cần giữ trên PR, rồi báo trưởng nhóm. Thành viên không tự merge vào main hoặc tự giải quyết conflict. Trưởng nhóm đối chiếu hai nhánh với tác giả, xử lý conflict và chạy lại kiểm thử phần bị ảnh hưởng trước khi merge.
+5. Trưởng nhóm kiểm tra các PR phụ thuộc và thứ tự migration trước khi merge. Khi tích hợp cả vòng, kiểm tra trên database trống và database của vòng trước. Chạy từ xác nhận hồ sơ, chốt nhóm và đề tài, giao việc, duyệt tiến độ, đánh giá chéo đến công bố và phúc khảo. Khi thiếu kết quả đã xác nhận, kiểm tra hệ thống không công bố điểm sai.
