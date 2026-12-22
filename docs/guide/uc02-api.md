@@ -27,7 +27,7 @@ Như [UC01](uc01-api.md): tiền tố `/api`, danh tính từ `Principal`, lỗi
 | `GET /rounds/{roundId}/directory` | Người thuộc học phần | Danh sách đăng ký, đơn nhóm và trạng thái chốt |
 | `POST /rounds/{roundId}/registration` | Sinh viên | Đăng ký: `{"role", "preference", "topicId"}` |
 | `PUT /rounds/{roundId}/registration` | Sinh viên | Đổi nguyện vọng, body như trên |
-| `POST /rounds/{roundId}/applications` | Sinh viên | Lập đơn: `{"roles": {"studentId": "vai trò"}, "choice": {"topicId"} hoặc {"proposal"}}` |
+| `POST /rounds/{roundId}/applications` | Sinh viên | Lập đơn: `{"roles": {"studentId": "vai trò"}, "additionalCriteria", "choice": {"topicId"} hoặc {"proposal"}}` |
 | `PUT /rounds/{roundId}/application/{applicationId}` | Sinh viên | Tham gia hoặc chuyển sang đơn khác |
 | `POST /applications/{applicationId}/representative` | Thành viên đơn | Nhận làm đại diện khi đơn không còn đại diện |
 | `GET /applications/{applicationId}/candidates` | Thành viên đơn, quản lý | Gợi ý người phù hợp |
