@@ -20,7 +20,7 @@ class SoftwareEngineeringCalculatorTest {
 
     private static final double DELTA = 1e-9;
     private static final SkillEvidence JAVA_VERIFIED =
-            new SkillEvidence(VerificationStatus.VERIFIED, Set.of("Java"));
+            evidence(VerificationStatus.VERIFIED);
 
     private final SoftwareEngineeringCalculator calculator = new SoftwareEngineeringCalculator();
 
@@ -70,8 +70,8 @@ class SoftwareEngineeringCalculatorTest {
     @DisplayName("Minh chứng chờ xác minh hoặc bị từ chối không nâng điểm")
     void ignoresEvidenceThatIsNotVerified() {
         List<SkillEvidence> evidences = List.of(
-                new SkillEvidence(VerificationStatus.PENDING, Set.of("Java")),
-                new SkillEvidence(VerificationStatus.REJECTED, Set.of("Java")));
+                evidence(VerificationStatus.PENDING),
+                evidence(VerificationStatus.REJECTED));
 
         assertEquals(0.25, calculate(List.of("Java"), evidences, List.of())
                 .scores().getFirst().score(), DELTA);
@@ -117,7 +117,11 @@ class SoftwareEngineeringCalculatorTest {
             List<String> skills, List<SkillEvidence> evidences, List<Grade> grades, String... courseCodes) {
         AssessmentCriteria criteria = new AssessmentCriteria(0.6, 0.4, 0.5,
                 List.of(new CompetencyCriterion("BACKEND", List.of("Java", "SQL"), List.of(courseCodes))));
-        return calculator.calculate(new StudentProfile(skills, evidences, grades), criteria);
+        return calculator.calculate(new StudentProfile(skills, null, evidences, grades), criteria);
+    }
+
+    private static SkillEvidence evidence(VerificationStatus status) {
+        return new SkillEvidence("ev", "OTHER", "file", null, status, Set.of("Java"), null);
     }
 
     private static Grade grade(String courseCode, double score, int credits) {

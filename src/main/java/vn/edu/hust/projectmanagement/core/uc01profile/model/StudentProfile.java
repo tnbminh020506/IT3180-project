@@ -3,7 +3,10 @@ package vn.edu.hust.projectmanagement.core.uc01profile.model;
 import java.util.List;
 import java.util.Locale;
 
-public record StudentProfile(List<String> skills, List<SkillEvidence> evidences, List<Grade> grades) {
+public record StudentProfile(
+        List<String> skills, String experience, List<SkillEvidence> evidences, List<Grade> grades) {
+
+    public static final StudentProfile EMPTY = new StudentProfile(List.of(), null, List.of(), List.of());
 
     public StudentProfile {
         skills = List.copyOf(skills);

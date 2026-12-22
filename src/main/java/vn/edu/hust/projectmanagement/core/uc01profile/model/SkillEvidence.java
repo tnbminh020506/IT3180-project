@@ -1,8 +1,17 @@
 package vn.edu.hust.projectmanagement.core.uc01profile.model;
 
+import java.time.Instant;
 import java.util.Set;
 
-public record SkillEvidence(VerificationStatus status, Set<String> verifiedSkills) {
+/** Một dòng tm_skill_evidence. */
+public record SkillEvidence(
+        String id,
+        String evidenceType,
+        String fileId,
+        String description,
+        VerificationStatus status,
+        Set<String> verifiedSkills,
+        Instant verifiedAt) {
 
     public SkillEvidence {
         verifiedSkills = Set.copyOf(verifiedSkills);
